@@ -1,0 +1,82 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id               String          @id @default(uuid())
+  firstName        String?
+  lastName         String?
+  fathersName      String?
+  dateOfBirth      String?
+  mobile           String?         @unique
+  address          String?
+  identityNumber   String          @unique  // Stores HMAC-SHA256 hash of raw Aadhaar for uniqueness
+  encryptedAadhaar String?                  // AES-256-GCM encrypted raw Aadhaar number
+  panNumber        String?
+  occupation       String?
+  sourceOfFunds    String?
+  status           String          @default("PENDING") // PENDING, APPROVED, MANUAL_REVIEW, REJECTED
+  riskScore        Float?
+  zkpDid           String?
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+
+  sessions         KYCSession[]
+  consents         ConsentRecord[]
+  auditEvents      AuditEvent[]
+}
+
+model KYCSession {
+  id                  String   @id @default(uuid())
+  userId              String
+  user                User     @relation(fields: [userId], references: [id])
+  status              String   @default("PENDING") // PENDING, APPROVED, MANUAL_REVIEW, REJECTED
+  ipAddress           String?
+  deviceString        String?
+  livenessScore       Float?
+  documentScore       Float?
+  aiFindings          String?
+  ocrExtractedName    String?
+  nameMatchScore      Float?
+  riskScore           Float?
+  riskStatus          String?
+  riskFactors         Json?
+  fraudSignals        Json?
+  zkpCredentialId     String?  @unique
+  blockchainDidHash   String?           // SHA-256(credentialId||commitment||verificationKey) — actual on-chain key
+  isSpoof             Boolean  @default(false)
+  blockchainTxHash    String?
+  blockchainBlock     Int?
+  blockchainContract  String?
+  startedAt           DateTime @default(now())
+  completedAt         DateTime?
+
+  auditEvents         AuditEvent[]
+}
+
+model ConsentRecord {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  sessionId   String?
+  consentType String   // DATA_PROCESSING, AML_SCREENING, DOCUMENT_RETENTION
+  agreedAt    DateTime @default(now())
+  ipAddress   String?
+  userAgent   String?
+}
+
+model AuditEvent {
+  id        String   @id @default(uuid())
+  sessionId String?
+  session   KYCSession? @relation(fields: [sessionId], references: [id])
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id])
+  eventType String   // CONSENT_CAPTURED, DOCUMENT_RECEIVED, AI_ANALYSIS_COMPLETE, RISK_SCORE_COMPUTED, BLOCKCHAIN_LOGGED, STATUS_ASSIGNED, FRAUD_SIGNAL_DETECTED
+  payload   Json?
+  createdAt DateTime @default(now())
+}

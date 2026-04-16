@@ -1,0 +1,50 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: kyc_postgres
+    environment:
+      POSTGRES_USER: kyc_admin
+      POSTGRES_PASSWORD: secure_password
+      POSTGRES_DB: kyc_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - kyc_network
+
+  redis:
+    image: redis:7-alpine
+    container_name: kyc_redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - kyc_network
+
+  neo4j:
+    image: neo4j:5
+    container_name: kyc_neo4j
+    environment:
+      NEO4J_AUTH: neo4j/secure_password
+      NEO4J_PLUGINS: '["apoc"]'
+      NEO4J_dbms_security_procedures_unrestricted: apoc.*
+    ports:
+      - "7474:7474" # HTTP UI
+      - "7687:7687" # Bolt protocol
+    volumes:
+      - neo4j_data:/data
+    networks:
+      - kyc_network
+
+volumes:
+  postgres_data:
+  redis_data:
+  neo4j_data:
+
+networks:
+  kyc_network:
+    driver: bridge

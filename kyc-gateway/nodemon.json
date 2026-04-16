@@ -1,0 +1,6 @@
+{
+  "watch": ["src"],
+  "ext": "ts,json",
+  "ignore": ["src/**/*.spec.ts", "src/contract-config.json"],
+  "exec": "ts-node --transpile-only src/index.ts"
+}
